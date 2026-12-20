@@ -21,11 +21,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var adapter: ChannelAdapter
 
     private var allChannels: List<Channel> = emptyList()
+    private var archiveResults: List<Channel> = emptyList()
     private var currentTab: String = "tv" // tv, movie, fav
     private var currentCategory: String = "Semua"
     private var searchQuery: String = ""
 
     private val tvCategories = listOf("Semua", "Nasional", "Berita", "Hiburan", "Olahraga", "Religi", "Edukasi", "Anak", "Musik", "Lokal")
+    private val movieCategories = listOf("Semua", "Film Live", "Klasik", "Animasi", "Dokumenter", "Hiburan", "Internet Archive")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -59,7 +61,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupChips() {
         binding.chipCategories.removeAllViews()
-        tvCategories.forEach { cat ->
+        val list = if (currentTab == "movie") movieCategories else tvCategories
+        list.forEach { cat ->
             val chip = Chip(this).apply {
                 text = cat
                 isCheckable = true
@@ -83,6 +86,7 @@ class MainActivity : AppCompatActivity() {
                 else -> "tv"
             }
             currentCategory = "Semua"
+            setupChips()
             renderList()
             true
         }
@@ -96,8 +100,42 @@ class MainActivity : AppCompatActivity() {
             override fun afterTextChanged(s: Editable?) {}
         })
 
-        binding.btnSync.setOnClickListener { syncOnline() }
+        binding.etSearch.setOnEditorActionListener { _, _, _ ->
+            if (currentTab == "movie" && searchQuery.isNotEmpty()) {
+                searchArchiveNow(searchQuery)
+                true
+            } else {
+                false
+            }
+        }
+
+        binding.btnSync.setOnClickListener {
+            if (currentTab == "movie" && searchQuery.isNotEmpty()) {
+                searchArchiveNow(searchQuery)
+            } else {
+                syncOnline()
+            }
+        }
         binding.btnPlaylist.setOnClickListener { showAddPlaylistDialog() }
+    }
+
+    private fun searchArchiveNow(query: String) {
+        binding.btnSync.isEnabled = false
+        binding.btnSync.text = "Mencari..."
+        lifecycleScope.launch {
+            val found = repo.searchArchiveMovies(query)
+            archiveResults = found
+            binding.btnSync.isEnabled = true
+            binding.btnSync.text = "Segarkan"
+            if (found.isEmpty()) {
+                Toast.makeText(this@MainActivity, "Film tidak ditemukan di Internet Archive.", Toast.LENGTH_SHORT).show()
+            } else {
+                currentCategory = "Internet Archive"
+                setupChips()
+                Toast.makeText(this@MainActivity, "${found.size} film ditemukan di Internet Archive", Toast.LENGTH_SHORT).show()
+            }
+            renderList()
+        }
     }
 
     private fun syncOnline() {
@@ -113,13 +151,19 @@ class MainActivity : AppCompatActivity() {
 
     private fun renderList() {
         val favs = repo.getFavorites()
-        val filtered = allChannels.filter { ch ->
+        val combined = if (currentTab == "movie" && archiveResults.isNotEmpty()) {
+            val ids = allChannels.map { it.id }.toHashSet()
+            archiveResults.filter { !ids.contains(it.id) } + allChannels
+        } else {
+            allChannels
+        }
+        val filtered = combined.filter { ch ->
             val matchTab = when (currentTab) {
                 "movie" -> ch.kind == "movie"
                 "fav" -> favs.contains(ch.id)
                 else -> ch.kind == "tv"
             }
-            val matchCat = currentTab != "tv" || currentCategory == "Semua" || ch.group.equals(currentCategory, ignoreCase = true)
+            val matchCat = currentTab == "fav" || currentCategory == "Semua" || ch.group.equals(currentCategory, ignoreCase = true)
             val matchQuery = searchQuery.isEmpty() ||
                 ch.name.lowercase().contains(searchQuery) ||
                 ch.group.lowercase().contains(searchQuery)
@@ -136,6 +180,22 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openPlayer(ch: Channel) {
+        if (ch.sources.isEmpty() && !ch.archiveId.isNullOrBlank()) {
+            Toast.makeText(this, "Memuat tautan video dari Internet Archive...", Toast.LENGTH_SHORT).show()
+            lifecycleScope.launch {
+                val url = repo.resolveArchiveStreamUrl(ch.archiveId)
+                if (url.isNullOrBlank()) {
+                    Toast.makeText(this@MainActivity, "Video MP4 belum tersedia untuk film ini.", Toast.LENGTH_SHORT).show()
+                    return@launch
+                }
+                val playable = ch.copy(sources = mutableListOf(StreamSource(url, "Internet Archive MP4")))
+                val intent = Intent(this@MainActivity, PlayerActivity::class.java).apply {
+                    putExtra("channel", playable)
+                }
+                startActivity(intent)
+            }
+            return
+        }
         val intent = Intent(this, PlayerActivity::class.java).apply {
             putExtra("channel", ch)
         }

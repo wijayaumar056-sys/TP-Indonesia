@@ -102,8 +102,17 @@ object M3uParser {
     }
 
     fun normalizeGroup(raw: String, kind: String): String {
-        if (kind == "movie") return "Film Live"
         val lower = raw.lowercase()
+        if (kind == "movie") {
+            return when {
+                lower.contains("classic") || lower.contains("klasik") -> "Klasik"
+                lower.contains("anim") -> "Animasi"
+                lower.contains("doc") || lower.contains("dokumenter") -> "Dokumenter"
+                lower.contains("entertain") || lower.contains("hiburan") -> "Hiburan"
+                lower.contains("archive") -> "Internet Archive"
+                else -> "Film Live"
+            }
+        }
         return when {
             lower.contains("news") || lower.contains("berita") -> "Berita"
             lower.contains("sport") || lower.contains("olahraga") -> "Olahraga"

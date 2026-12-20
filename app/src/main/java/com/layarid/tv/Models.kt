@@ -16,6 +16,7 @@ data class Channel(
     val kind: String, // "tv" or "movie"
     val logo: String? = null,
     val colorHex: String = "#1E3A5F",
+    val archiveId: String? = null,
     val sources: MutableList<StreamSource> = mutableListOf()
 ) : Serializable {
     fun monogram(): String {
