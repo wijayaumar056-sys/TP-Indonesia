@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/nav_tv"
+        android:icon="@android:drawable/ic_menu_view"
+        android:title="TV Lokal" />
+    <item
+        android:id="@+id/nav_film"
+        android:icon="@android:drawable/ic_media_play"
+        android:title="Film Live" />
+    <item
+        android:id="@+id/nav_fav"
+        android:icon="@android:drawable/btn_star_big_on"
+        android:title="Favorit" />
+</menu>
