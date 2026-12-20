@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-20T09:29:44.638235+00:00",
+  "updatedAt": "2026-12-20T16:35:28.502461+00:00",
   "totalChannels": 16,
   "channels": [
     {
@@ -56,7 +56,15 @@
       "group": "Hiburan",
       "color": "#2B4C7E",
       "logo": "https://i.imgur.com/fAbGImS.png",
-      "sources": []
+      "sources": [
+        {
+          "url": "https://live.cnbcindonesia.com/trans7/smil:trans7.smil/playlist.m3u8",
+          "label": "live.cnbcindonesia.com (617ms)",
+          "latencyMs": 617,
+          "userAgent": null,
+          "referer": null
+        }
+      ]
     },
     {
       "id": "id-antv",
@@ -67,8 +75,8 @@
       "sources": [
         {
           "url": "https://5bf7b725107e5.streamlock.net/ahsantv/ahsantv/playlist.m3u8",
-          "label": "5bf7b725107e5.streamlock.net (685ms)",
-          "latencyMs": 685,
+          "label": "5bf7b725107e5.streamlock.net (701ms)",
+          "latencyMs": 701,
           "userAgent": null,
           "referer": null
         }
@@ -83,8 +91,8 @@
       "sources": [
         {
           "url": "https://op-group1-densxvisionhd-1.dens.tv/h/h40/01.m3u8",
-          "label": "op-group1-densxvisionhd-1.dens.tv (2076ms)",
-          "latencyMs": 2076,
+          "label": "op-group1-densxvisionhd-1.dens.tv (2016ms)",
+          "latencyMs": 2016,
           "userAgent": "DENSGO/3.00.00 (Linux;Android 15.0.0;) ExoPlayerLib/2.19.1",
           "referer": "https://www.dens.tv/"
         }
@@ -99,8 +107,8 @@
       "sources": [
         {
           "url": "https://edge.medcom.id/live-edge/smil:metro.smil/playlist.m3u8",
-          "label": "edge.medcom.id (1807ms)",
-          "latencyMs": 1807,
+          "label": "edge.medcom.id (1251ms)",
+          "latencyMs": 1251,
           "userAgent": null,
           "referer": null
         }
@@ -128,7 +136,15 @@
       "group": "Berita",
       "color": "#7A1F23",
       "logo": "https://i.imgur.com/l0JyOrm.png",
-      "sources": []
+      "sources": [
+        {
+          "url": "https://video.detik.com/livecnn/smil:cnntv/chunklist_w268557525_b384000_sleng.m3u8",
+          "label": "video.detik.com (782ms)",
+          "latencyMs": 782,
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+          "referer": null
+        }
+      ]
     },
     {
       "id": "id-cnbc",
@@ -136,7 +152,15 @@
       "group": "Berita",
       "color": "#1B3B5C",
       "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/CNBC_Indonesia_2025.svg/960px-CNBC_Indonesia_2025.svg.png",
-      "sources": []
+      "sources": [
+        {
+          "url": "https://video.detik.com/livecnbc/smil:cnbctv/chunklist_w1279679883_b384000_sleng.m3u8",
+          "label": "video.detik.com (610ms)",
+          "latencyMs": 610,
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+          "referer": null
+        }
+      ]
     },
     {
       "id": "id-moji",
@@ -147,8 +171,8 @@
       "sources": [
         {
           "url": "https://op-flashcon-digdayahd-1.dens.tv/h/h207/01.m3u8",
-          "label": "op-flashcon-digdayahd-1.dens.tv (1798ms)",
-          "latencyMs": 1798,
+          "label": "op-flashcon-digdayahd-1.dens.tv (1803ms)",
+          "latencyMs": 1803,
           "userAgent": null,
           "referer": null
         }
