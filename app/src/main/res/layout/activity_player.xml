@@ -5,6 +5,7 @@
     android:layout_height="match_parent"
     android:background="#000000">
 
+    <!-- Native ExoPlayer -->
     <androidx.media3.ui.PlayerView
         android:id="@+id/playerView"
         android:layout_width="match_parent"
@@ -13,6 +14,13 @@
         app:resize_mode="fit"
         app:show_buffering="never"
         app:use_controller="true" />
+
+    <!-- In-App Official WebView Fallback (terbuka langsung di dalam aplikasi) -->
+    <WebView
+        android:id="@+id/webView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone" />
 
     <!-- Top Overlay Info -->
     <LinearLayout
@@ -57,6 +65,18 @@
                 android:textColor="@color/accent_bright"
                 android:textSize="12sp" />
         </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnModeWeb"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="wrap_content"
+            android:layout_height="38dp"
+            android:layout_marginEnd="6dp"
+            android:backgroundTint="#33FFFFFF"
+            android:text="Web Resmi"
+            android:textColor="#FFFFFF"
+            android:textSize="12sp"
+            android:visibility="gone" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSwitchServer"
@@ -146,11 +166,22 @@
                 android:textColor="@color/accent_dark" />
 
             <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnOpenWebError"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:backgroundTint="@color/bg_surface_2"
+                android:text="Buka Web Resmi"
+                android:textColor="@color/accent_bright"
+                android:visibility="gone" />
+
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnCloseError"
                 style="@style/Widget.Material3.Button.TonalButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
+                android:layout_marginStart="8dp"
                 android:text="Tutup" />
         </LinearLayout>
     </LinearLayout>
