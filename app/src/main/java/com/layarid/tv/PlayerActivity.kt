@@ -1,10 +1,16 @@
 package com.layarid.tv
 
+import android.annotation.SuppressLint
 import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.media3.common.MediaItem
@@ -27,6 +33,7 @@ class PlayerActivity : AppCompatActivity() {
     private var player: ExoPlayer? = null
     private var sourceIndex: Int = 0
     private var resizeMode: Int = AspectRatioFrameLayout.RESIZE_MODE_FIT
+    private var inWebMode: Boolean = false
 
     private val defaultUserAgent =
         "Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
@@ -50,13 +57,106 @@ class PlayerActivity : AppCompatActivity() {
         binding.btnSwitchServer.setOnClickListener { showServerPicker() }
         binding.btnAspect.setOnClickListener { toggleAspect() }
 
-        playSource(0)
+        val hasOfficial = !channel.officialUrl.isNullOrBlank()
+        binding.btnModeWeb.visibility = if (hasOfficial) View.VISIBLE else View.GONE
+        binding.btnOpenWebError.visibility = if (hasOfficial) View.VISIBLE else View.GONE
+
+        binding.btnModeWeb.setOnClickListener {
+            if (inWebMode) {
+                if (channel.sources.isNotEmpty()) playSource(0)
+            } else {
+                openOfficialInApp()
+            }
+        }
+        binding.btnOpenWebError.setOnClickListener { openOfficialInApp() }
+
+        setupWebView()
+
+        // Jika saluran tidak punya server publik .m3u8 tapi punya halaman resmi (mis. RCTI, SCTV, Indosiar),
+        // langsung buka di dalam WebView aplikasi tanpa melempar user keluar.
+        if (channel.sources.isEmpty() && hasOfficial) {
+            openOfficialInApp()
+        } else {
+            playSource(0)
+        }
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun setupWebView() {
+        binding.webView.apply {
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.databaseEnabled = true
+            settings.mediaPlaybackRequiresUserGesture = false
+            settings.loadWithOverviewMode = true
+            settings.useWideViewPort = true
+            settings.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+            settings.userAgentString = defaultUserAgent
+
+            webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                    val url = request?.url?.toString().orEmpty()
+                    return !(url.startsWith("http://") || url.startsWith("https://"))
+                }
+
+                override fun onPageFinished(view: WebView?, url: String?) {
+                    super.onPageFinished(view, url)
+                    if (inWebMode) {
+                        binding.loadingOverlay.visibility = View.GONE
+                    }
+                }
+            }
+            webChromeClient = WebChromeClient()
+        }
+    }
+
+    private fun openOfficialInApp() {
+        val officialUrl = channel.officialUrl ?: return
+        inWebMode = true
+        releasePlayer()
+
+        binding.playerView.visibility = View.GONE
+        binding.errorOverlay.visibility = View.GONE
+        binding.btnAspect.visibility = View.GONE
+        binding.btnSwitchServer.visibility = View.GONE
+
+        binding.btnModeWeb.visibility = View.VISIBLE
+        binding.btnModeWeb.text = if (channel.sources.isNotEmpty()) "ExoPlayer" else "Muat Ulang"
+        binding.btnModeWeb.setOnClickListener {
+            if (channel.sources.isNotEmpty()) {
+                playSource(0)
+            } else {
+                binding.webView.reload()
+            }
+        }
+
+        binding.tvPlayerServer.text = "Mode Web Resmi (Dalam Aplikasi)"
+        binding.loadingOverlay.visibility = View.VISIBLE
+        binding.tvLoading.text = "Membuka siaran resmi ${channel.name}..."
+        binding.webView.visibility = View.VISIBLE
+        binding.webView.loadUrl(officialUrl)
     }
 
     private fun playSource(index: Int) {
         if (channel.sources.isEmpty()) {
-            showError("Tidak ada URL streaming untuk saluran ini.")
+            if (!channel.officialUrl.isNullOrBlank()) {
+                openOfficialInApp()
+            } else {
+                showError("Tidak ada URL streaming untuk saluran ini.")
+            }
             return
+        }
+
+        inWebMode = false
+        binding.webView.stopLoading()
+        binding.webView.visibility = View.GONE
+        binding.playerView.visibility = View.VISIBLE
+        binding.btnAspect.visibility = View.VISIBLE
+
+        if (!channel.officialUrl.isNullOrBlank()) {
+            binding.btnModeWeb.visibility = View.VISIBLE
+            binding.btnModeWeb.text = "Web Resmi"
+            binding.btnModeWeb.setOnClickListener { openOfficialInApp() }
         }
 
         sourceIndex = index.coerceIn(0, channel.sources.lastIndex)
@@ -70,7 +170,6 @@ class PlayerActivity : AppCompatActivity() {
 
         releasePlayer()
 
-        // Header custom (User-Agent & Referer) — ini yang tidak bisa dilakukan di Blogger/Browser!
         val httpFactory = DefaultHttpDataSource.Factory()
             .setUserAgent(src.userAgent ?: defaultUserAgent)
             .setAllowCrossProtocolRedirects(true)
@@ -84,14 +183,8 @@ class PlayerActivity : AppCompatActivity() {
         val dataSourceFactory = DefaultDataSource.Factory(this, httpFactory)
         val mediaSourceFactory = DefaultMediaSourceFactory(dataSourceFactory)
 
-        // Optimasi anti-buffering untuk jaringan seluler
         val loadControl = DefaultLoadControl.Builder()
-            .setBufferDurationsMs(
-                /* minBufferMs = */ 15_000,
-                /* maxBufferMs = */ 50_000,
-                /* bufferForPlaybackMs = */ 2_000,
-                /* bufferForPlaybackAfterRebufferMs = */ 4_000
-            )
+            .setBufferDurationsMs(15_000, 50_000, 2_000, 4_000)
             .build()
 
         player = ExoPlayer.Builder(this)
@@ -102,14 +195,18 @@ class PlayerActivity : AppCompatActivity() {
                 binding.playerView.player = exo
                 exo.addListener(object : Player.Listener {
                     override fun onPlaybackStateChanged(state: Int) {
-                        binding.loadingOverlay.visibility =
-                            if (state == Player.STATE_BUFFERING) View.VISIBLE else View.GONE
+                        if (!inWebMode) {
+                            binding.loadingOverlay.visibility =
+                                if (state == Player.STATE_BUFFERING) View.VISIBLE else View.GONE
+                        }
                     }
 
                     override fun onPlayerError(error: PlaybackException) {
-                        // Auto-failover ke server alternatif berikutnya!
                         if (sourceIndex + 1 < channel.sources.size) {
                             playSource(sourceIndex + 1)
+                        } else if (!channel.officialUrl.isNullOrBlank()) {
+                            // Otomatis beralih ke WebView siaran resmi di dalam aplikasi
+                            openOfficialInApp()
                         } else {
                             showError("Semua ${channel.sources.size} server untuk ${channel.name} sedang offline atau tidak merespons.")
                         }
@@ -180,5 +277,11 @@ class PlayerActivity : AppCompatActivity() {
     override fun onStop() {
         super.onStop()
         releasePlayer()
+        binding.webView.onPause()
+    }
+
+    override fun onDestroy() {
+        binding.webView.destroy()
+        super.onDestroy()
     }
 }

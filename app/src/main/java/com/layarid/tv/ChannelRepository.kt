@@ -41,22 +41,50 @@ class ChannelRepository(context: Context) {
         val group: String,
         val colorHex: String,
         val matchKeys: List<String>,
+        val officialUrl: String? = null,
         val excludeKeys: List<String> = emptyList(),
         val defaultSources: List<StreamSource> = emptyList()
     )
 
     // 16 Saluran TV Lokal Populer Indonesia
     private val popularSpecs = listOf(
-        PopularSpec("id-rcti", "RCTI", "Hiburan", "#1D4E89", listOf("rcti"), listOf("news", "world")),
-        PopularSpec("id-sctv", "SCTV", "Hiburan", "#1F5F8B", listOf("sctv")),
-        PopularSpec("id-indosiar", "Indosiar", "Hiburan", "#204A7A", listOf("indosiar")),
-        PopularSpec("id-mnctv", "MNCTV", "Hiburan", "#6B2428", listOf("mnctv")),
-        PopularSpec("id-gtv", "GTV", "Hiburan", "#2D3A6E", listOf("gtv", "globaltv")),
-        PopularSpec("id-transtv", "Trans TV", "Hiburan", "#1B3B5C", listOf("transtv")),
-        PopularSpec("id-trans7", "Trans7", "Hiburan", "#2B4C7E", listOf("trans7")),
-        PopularSpec("id-antv", "antv", "Hiburan", "#7A1F23", listOf("antv"), listOf("bantv", "kantv", "pantv", "mantv", "giantv")),
+        PopularSpec(
+            "id-rcti", "RCTI", "Hiburan", "#1D4E89", listOf("rcti"),
+            officialUrl = "https://www.rctiplus.com/tv/rcti",
+            excludeKeys = listOf("news", "world")
+        ),
+        PopularSpec(
+            "id-sctv", "SCTV", "Hiburan", "#1F5F8B", listOf("sctv"),
+            officialUrl = "https://www.vidio.com/live/204-sctv"
+        ),
+        PopularSpec(
+            "id-indosiar", "Indosiar", "Hiburan", "#204A7A", listOf("indosiar"),
+            officialUrl = "https://www.vidio.com/live/205-indosiar"
+        ),
+        PopularSpec(
+            "id-mnctv", "MNCTV", "Hiburan", "#6B2428", listOf("mnctv"),
+            officialUrl = "https://www.rctiplus.com/tv/mnctv"
+        ),
+        PopularSpec(
+            "id-gtv", "GTV", "Hiburan", "#2D3A6E", listOf("gtv", "globaltv"),
+            officialUrl = "https://www.rctiplus.com/tv/gtv"
+        ),
+        PopularSpec(
+            "id-transtv", "Trans TV", "Hiburan", "#1B3B5C", listOf("transtv"),
+            officialUrl = "https://www.transtv.co.id/live"
+        ),
+        PopularSpec(
+            "id-trans7", "Trans7", "Hiburan", "#2B4C7E", listOf("trans7"),
+            officialUrl = "https://www.trans7.co.id/live-streaming"
+        ),
+        PopularSpec(
+            "id-antv", "antv", "Hiburan", "#7A1F23", listOf("antv"),
+            officialUrl = "https://www.antvklik.com/livestream",
+            excludeKeys = listOf("bantv", "kantv", "pantv", "mantv", "giantv")
+        ),
         PopularSpec(
             "id-tvone", "tvOne", "Berita", "#6F1D24", listOf("tvone"),
+            officialUrl = "https://www.tvonenews.com/live",
             defaultSources = listOf(
                 StreamSource("https://op-group1-swiftservehd-1.dens.tv/h/h40/01.m3u8", "Server 1 · dens.tv"),
                 StreamSource("https://op-group1-swiftservehd-1.dens.tv/h/h40/02.m3u8", "Server 2 · dens.tv"),
@@ -65,18 +93,21 @@ class ChannelRepository(context: Context) {
         ),
         PopularSpec(
             "id-metrotv", "Metro TV", "Berita", "#1B435D", listOf("metrotv"),
+            officialUrl = "https://www.metrotvnews.com/live",
             defaultSources = listOf(
                 StreamSource("https://edge.metrotvnews.com:1935/live-edge/smil:metro.smil/playlist.m3u8", "Metro Utama")
             )
         ),
         PopularSpec(
             "id-kompastv", "Kompas TV", "Berita", "#23324D", listOf("kompastv"),
+            officialUrl = "https://www.kompas.tv/live",
             defaultSources = listOf(
                 StreamSource("https://live.kompas.tv/hls/kompastv.m3u8", "Kompas Utama")
             )
         ),
         PopularSpec(
             "id-inews", "iNews", "Berita", "#243C5A", listOf("inews"),
+            officialUrl = "https://www.rctiplus.com/tv/inews",
             defaultSources = listOf(
                 StreamSource("https://op-group1-swiftservehd-1.dens.tv/h/h16/01.m3u8", "Server 1 · dens.tv"),
                 StreamSource("https://op-group1-swiftservehd-1.dens.tv/h/h16/02.m3u8", "Server 2 · dens.tv")
@@ -84,18 +115,26 @@ class ChannelRepository(context: Context) {
         ),
         PopularSpec(
             "id-cnn", "CNN Indonesia", "Berita", "#7A1F23", listOf("cnnindonesia"),
+            officialUrl = "https://www.cnnindonesia.com/tv",
             defaultSources = listOf(
                 StreamSource("https://live.cnnindonesia.com/livecnn/smil:cnntv.smil/playlist.m3u8", "CNN Utama")
             )
         ),
         PopularSpec(
             "id-cnbc", "CNBC Indonesia", "Berita", "#1B3B5C", listOf("cnbcindonesia"),
+            officialUrl = "https://www.cnbcindonesia.com/tv",
             defaultSources = listOf(
                 StreamSource("https://live.cnbcindonesia.com/livecnbc/smil:cnbctv.smil/playlist.m3u8", "CNBC Utama")
             )
         ),
-        PopularSpec("id-moji", "Moji", "Olahraga", "#2F4858", listOf("moji", "ochannel")),
-        PopularSpec("id-mentari", "Mentari TV", "Anak", "#4A3B22", listOf("mentaritv"))
+        PopularSpec(
+            "id-moji", "Moji", "Olahraga", "#2F4858", listOf("moji", "ochannel"),
+            officialUrl = "https://www.vidio.com/live/206-moji"
+        ),
+        PopularSpec(
+            "id-mentari", "Mentari TV", "Anak", "#4A3B22", listOf("mentaritv"),
+            officialUrl = "https://www.vidio.com/live/8237-mentari-tv"
+        )
     )
 
     fun curatedTv(): List<Channel> = popularSpecs.map { spec ->
@@ -105,6 +144,7 @@ class ChannelRepository(context: Context) {
             group = spec.group,
             kind = "tv",
             colorHex = spec.colorHex,
+            officialUrl = spec.officialUrl,
             sources = spec.defaultSources.toMutableList()
         )
     }
@@ -161,6 +201,7 @@ class ChannelRepository(context: Context) {
                 group = spec.group,
                 kind = "tv",
                 colorHex = spec.colorHex,
+                officialUrl = spec.officialUrl,
                 sources = mutableListOf()
             )
         }
