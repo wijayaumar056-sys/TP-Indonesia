@@ -18,111 +18,96 @@ class ChannelRepository(context: Context) {
         .followRedirects(true)
         .build()
 
-    private val playlistUrls = listOf(
-        Triple("https://iptv-org.github.io/iptv/countries/id.m3u", "tv", ""),
-        Triple("https://iptv-org.github.io/iptv/languages/ind.m3u", "tv", ""),
-        Triple("https://iptv-org.github.io/iptv/categories/movies.m3u", "movie", "Film Live"),
-        Triple("https://iptv-org.github.io/iptv/categories/classic.m3u", "movie", "Klasik"),
-        Triple("https://iptv-org.github.io/iptv/categories/animation.m3u", "movie", "Animasi"),
-        Triple("https://iptv-org.github.io/iptv/categories/documentary.m3u", "movie", "Dokumenter"),
-        Triple("https://iptv-org.github.io/iptv/categories/entertainment.m3u", "movie", "Hiburan")
+    // Backend otomatis hasil GitHub Actions scanner (diperbarui tiap 6 jam)
+    private val backendActiveJsonUrl =
+        "https://raw.githubusercontent.com/wijayaumar056-sys/TP-Indonesia/main/channels-active.json"
+
+    private val tvFallbackPlaylists = listOf(
+        "https://iptv-org.github.io/iptv/countries/id.m3u",
+        "https://iptv-org.github.io/iptv/languages/ind.m3u"
     )
 
-    fun curatedTv(): List<Channel> = listOf(
-        Channel(
-            id = "id-tvri-nasional",
-            name = "TVRI Nasional",
-            group = "Nasional",
-            kind = "tv",
-            colorHex = "#1E3A5F",
-            sources = mutableListOf(
-                StreamSource("https://ott-balancer.tvri.go.id/live/eds/Nasional/hls/Nasional.m3u8", "TVRI Utama")
-            )
-        ),
-        Channel(
-            id = "id-tvri-sport",
-            name = "TVRI Sport",
-            group = "Olahraga",
-            kind = "tv",
-            colorHex = "#1F4B3F",
-            sources = mutableListOf(
-                StreamSource("https://ott-balancer.tvri.go.id/live/eds/SportHD/hls/SportHD.m3u8", "TVRI Sport")
-            )
-        ),
-        Channel(
-            id = "id-tvri-world",
-            name = "TVRI World",
-            group = "Edukasi",
-            kind = "tv",
-            colorHex = "#2B3A67",
-            sources = mutableListOf(
-                StreamSource("https://ott-balancer.tvri.go.id/live/eds/TVRIWorld/hls/TVRIWorld.m3u8", "TVRI World")
-            )
-        ),
-        Channel(
-            id = "id-cnn-indonesia",
-            name = "CNN Indonesia",
-            group = "Berita",
-            kind = "tv",
-            colorHex = "#7A1F23",
-            sources = mutableListOf(
-                StreamSource("https://live.cnnindonesia.com/livecnn/smil:cnntv.smil/playlist.m3u8", "CNN Utama")
-            )
-        ),
-        Channel(
-            id = "id-cnbc-indonesia",
-            name = "CNBC Indonesia",
-            group = "Berita",
-            kind = "tv",
-            colorHex = "#1B3B5C",
-            sources = mutableListOf(
-                StreamSource("https://live.cnbcindonesia.com/livecnbc/smil:cnbctv.smil/playlist.m3u8", "CNBC Utama")
-            )
-        ),
-        Channel(
-            id = "id-kompas-tv",
-            name = "Kompas TV",
-            group = "Berita",
-            kind = "tv",
-            colorHex = "#23324D",
-            sources = mutableListOf(
-                StreamSource("https://live.kompas.tv/hls/kompastv.m3u8", "Kompas Utama")
-            )
-        ),
-        Channel(
-            id = "id-metro-tv",
-            name = "Metro TV",
-            group = "Berita",
-            kind = "tv",
-            colorHex = "#1B435D",
-            sources = mutableListOf(
-                StreamSource("https://edge.metrotvnews.com:1935/live-edge/smil:metro.smil/playlist.m3u8", "Metro Utama")
-            )
-        ),
-        Channel(
-            id = "id-tvone",
-            name = "tvOne",
-            group = "Berita",
-            kind = "tv",
-            colorHex = "#6F1D24",
-            sources = mutableListOf(
+    private val moviePlaylists = listOf(
+        "https://iptv-org.github.io/iptv/categories/movies.m3u" to "Film Live",
+        "https://iptv-org.github.io/iptv/categories/classic.m3u" to "Klasik",
+        "https://iptv-org.github.io/iptv/categories/animation.m3u" to "Animasi",
+        "https://iptv-org.github.io/iptv/categories/documentary.m3u" to "Dokumenter",
+        "https://iptv-org.github.io/iptv/categories/entertainment.m3u" to "Hiburan"
+    )
+
+    private data class PopularSpec(
+        val id: String,
+        val name: String,
+        val group: String,
+        val colorHex: String,
+        val matchKeys: List<String>,
+        val excludeKeys: List<String> = emptyList(),
+        val defaultSources: List<StreamSource> = emptyList()
+    )
+
+    // 16 Saluran TV Lokal Populer Indonesia
+    private val popularSpecs = listOf(
+        PopularSpec("id-rcti", "RCTI", "Hiburan", "#1D4E89", listOf("rcti"), listOf("news", "world")),
+        PopularSpec("id-sctv", "SCTV", "Hiburan", "#1F5F8B", listOf("sctv")),
+        PopularSpec("id-indosiar", "Indosiar", "Hiburan", "#204A7A", listOf("indosiar")),
+        PopularSpec("id-mnctv", "MNCTV", "Hiburan", "#6B2428", listOf("mnctv")),
+        PopularSpec("id-gtv", "GTV", "Hiburan", "#2D3A6E", listOf("gtv", "globaltv")),
+        PopularSpec("id-transtv", "Trans TV", "Hiburan", "#1B3B5C", listOf("transtv")),
+        PopularSpec("id-trans7", "Trans7", "Hiburan", "#2B4C7E", listOf("trans7")),
+        PopularSpec("id-antv", "antv", "Hiburan", "#7A1F23", listOf("antv"), listOf("bantv", "kantv", "pantv", "mantv", "giantv")),
+        PopularSpec(
+            "id-tvone", "tvOne", "Berita", "#6F1D24", listOf("tvone"),
+            defaultSources = listOf(
                 StreamSource("https://op-group1-swiftservehd-1.dens.tv/h/h40/01.m3u8", "Server 1 · dens.tv"),
                 StreamSource("https://op-group1-swiftservehd-1.dens.tv/h/h40/02.m3u8", "Server 2 · dens.tv"),
                 StreamSource("https://op-group1-swiftservehd-1.dens.tv/s/s102/01.m3u8", "Server 3 · dens.tv")
             )
         ),
-        Channel(
-            id = "id-inews",
-            name = "iNews",
-            group = "Berita",
-            kind = "tv",
-            colorHex = "#243C5A",
-            sources = mutableListOf(
+        PopularSpec(
+            "id-metrotv", "Metro TV", "Berita", "#1B435D", listOf("metrotv"),
+            defaultSources = listOf(
+                StreamSource("https://edge.metrotvnews.com:1935/live-edge/smil:metro.smil/playlist.m3u8", "Metro Utama")
+            )
+        ),
+        PopularSpec(
+            "id-kompastv", "Kompas TV", "Berita", "#23324D", listOf("kompastv"),
+            defaultSources = listOf(
+                StreamSource("https://live.kompas.tv/hls/kompastv.m3u8", "Kompas Utama")
+            )
+        ),
+        PopularSpec(
+            "id-inews", "iNews", "Berita", "#243C5A", listOf("inews"),
+            defaultSources = listOf(
                 StreamSource("https://op-group1-swiftservehd-1.dens.tv/h/h16/01.m3u8", "Server 1 · dens.tv"),
                 StreamSource("https://op-group1-swiftservehd-1.dens.tv/h/h16/02.m3u8", "Server 2 · dens.tv")
             )
-        )
+        ),
+        PopularSpec(
+            "id-cnn", "CNN Indonesia", "Berita", "#7A1F23", listOf("cnnindonesia"),
+            defaultSources = listOf(
+                StreamSource("https://live.cnnindonesia.com/livecnn/smil:cnntv.smil/playlist.m3u8", "CNN Utama")
+            )
+        ),
+        PopularSpec(
+            "id-cnbc", "CNBC Indonesia", "Berita", "#1B3B5C", listOf("cnbcindonesia"),
+            defaultSources = listOf(
+                StreamSource("https://live.cnbcindonesia.com/livecnbc/smil:cnbctv.smil/playlist.m3u8", "CNBC Utama")
+            )
+        ),
+        PopularSpec("id-moji", "Moji", "Olahraga", "#2F4858", listOf("moji", "ochannel")),
+        PopularSpec("id-mentari", "Mentari TV", "Anak", "#4A3B22", listOf("mentaritv"))
     )
+
+    fun curatedTv(): List<Channel> = popularSpecs.map { spec ->
+        Channel(
+            id = spec.id,
+            name = spec.name,
+            group = spec.group,
+            kind = "tv",
+            colorHex = spec.colorHex,
+            sources = spec.defaultSources.toMutableList()
+        )
+    }
 
     fun curatedMovies(): List<Channel> = listOf(
         Channel(
@@ -168,32 +153,118 @@ class ChannelRepository(context: Context) {
     )
 
     suspend fun fetchAllOnline(): List<Channel> = withContext(Dispatchers.IO) {
-        val allRaw = mutableListOf<Channel>()
-        allRaw.addAll(curatedTv())
-        allRaw.addAll(curatedMovies())
-
-        // Tambahkan playlist kustom yang pernah disimpan user
-        getCustomUrls().forEach { url ->
-            fetchM3u(url)?.let { text ->
-                allRaw.addAll(M3uParser.parse(text, "tv", 250))
-            }
+        val tvMap = LinkedHashMap<String, Channel>()
+        popularSpecs.forEach { spec ->
+            tvMap[spec.id] = Channel(
+                id = spec.id,
+                name = spec.name,
+                group = spec.group,
+                kind = "tv",
+                colorHex = spec.colorHex,
+                sources = mutableListOf()
+            )
         }
 
-        // Ambil daftar online iptv-org (termasuk backup server & kategori film tambahan)
-        playlistUrls.forEach { (url, kind, forcedGroup) ->
-            fetchM3u(url)?.let { text ->
-                val limit = if (kind == "movie") 50 else 250
-                val parsed = M3uParser.parse(text, kind, limit).map { ch ->
-                    if (forcedGroup.isNotEmpty()) ch.copy(group = forcedGroup) else ch
+        // 1. Prioritas utama: baca hasil scan backend GitHub Actions (link yang sudah terbukti AKTIF & tercepat)
+        val backendLoaded = loadFromBackendJson(tvMap)
+
+        // 2. Fallback / pelengkap: gabungkan dari iptv-org & playlist kustom
+        val extraTvUrls = getCustomUrls().toList() + tvFallbackPlaylists
+        extraTvUrls.forEach { url ->
+            fetchText(url)?.let { text ->
+                M3uParser.parse(text, "tv", 300).forEach { parsed ->
+                    val matched = matchPopular(parsed.name) ?: return@forEach
+                    val bucket = tvMap[matched.id] ?: return@forEach
+                    if (bucket.logo.isNullOrBlank() && !parsed.logo.isNullOrBlank()) {
+                        tvMap[matched.id] = bucket.copy(logo = parsed.logo)
+                    }
+                    addUniqueSources(tvMap[matched.id]!!.sources, parsed.sources)
                 }
-                allRaw.addAll(parsed)
             }
         }
 
-        // Tambahkan koleksi populer film Public Domain dari Internet Archive
-        allRaw.addAll(searchArchiveMoviesInternal(""))
+        // 3. Jika backend JSON belum ada & server masih kosong, isi seed bawaan
+        if (!backendLoaded) {
+            popularSpecs.forEach { spec ->
+                val bucket = tvMap[spec.id] ?: return@forEach
+                addUniqueSources(bucket.sources, spec.defaultSources)
+            }
+        } else {
+            // Tetap tambahkan seed sebagai cadangan paling belakang jika belum ada
+            popularSpecs.forEach { spec ->
+                val bucket = tvMap[spec.id] ?: return@forEach
+                if (bucket.sources.isEmpty()) {
+                    addUniqueSources(bucket.sources, spec.defaultSources)
+                }
+            }
+        }
 
-        mergeByChannelName(allRaw)
+        // 4. Film & kategori tambahan iptv-org + Internet Archive
+        val allMovies = mutableListOf<Channel>()
+        allMovies.addAll(curatedMovies())
+        moviePlaylists.forEach { (url, forcedGroup) ->
+            fetchText(url)?.let { text ->
+                val parsed = M3uParser.parse(text, "movie", 50).map { it.copy(group = forcedGroup) }
+                allMovies.addAll(parsed)
+            }
+        }
+        allMovies.addAll(searchArchiveMoviesInternal(""))
+
+        tvMap.values.toList() + allMovies
+    }
+
+    private fun loadFromBackendJson(tvMap: LinkedHashMap<String, Channel>): Boolean {
+        return try {
+            val body = fetchText(backendActiveJsonUrl) ?: return false
+            val root = JSONObject(body)
+            val arr = root.optJSONArray("channels") ?: return false
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                val id = obj.optString("id")
+                val bucket = tvMap[id] ?: continue
+                val logo = obj.optString("logo").takeIf { it.startsWith("http") }
+                if (!logo.isNullOrBlank()) {
+                    tvMap[id] = bucket.copy(logo = logo)
+                }
+                val srcs = obj.optJSONArray("sources") ?: continue
+                val parsedSources = mutableListOf<StreamSource>()
+                for (j in 0 until srcs.length()) {
+                    val s = srcs.optJSONObject(j) ?: continue
+                    val u = s.optString("url")
+                    if (!M3uParser.isValidUrl(u)) continue
+                    val lbl = s.optString("label").ifEmpty { M3uParser.shortHost(u) }
+                    val ua = s.optString("userAgent").takeIf { it.isNotEmpty() && it != "null" }
+                    val ref = s.optString("referer").takeIf { it.isNotEmpty() && it != "null" }
+                    parsedSources.add(StreamSource(u, lbl, ua, ref))
+                }
+                addUniqueSources(tvMap[id]!!.sources, parsedSources)
+            }
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun matchPopular(rawName: String): PopularSpec? {
+        val norm = M3uParser.normalizeChannelKey(rawName)
+        if (norm.isEmpty()) return null
+        for (spec in popularSpecs) {
+            if (spec.excludeKeys.any { norm.contains(it) }) continue
+            if (spec.matchKeys.any { norm == it || (it.length >= 4 && norm.contains(it)) }) {
+                return spec
+            }
+        }
+        return null
+    }
+
+    private fun addUniqueSources(target: MutableList<StreamSource>, incoming: List<StreamSource>) {
+        val existing = target.map { it.url.lowercase() }.toHashSet()
+        incoming.forEach { src ->
+            if (!existing.contains(src.url.lowercase())) {
+                target.add(src)
+                existing.add(src.url.lowercase())
+            }
+        }
     }
 
     suspend fun searchArchiveMovies(query: String): List<Channel> = withContext(Dispatchers.IO) {
@@ -211,7 +282,7 @@ class ChannelRepository(context: Context) {
             val encodedQ = URLEncoder.encode(qExpr, "UTF-8")
             val apiUrl =
                 "https://archive.org/advancedsearch.php?q=$encodedQ&fl[]=identifier&fl[]=title&fl[]=year&sort[]=downloads+desc&rows=25&output=json"
-            val body = fetchM3u(apiUrl) ?: return emptyList()
+            val body = fetchText(apiUrl) ?: return emptyList()
             val docs = JSONObject(body).optJSONObject("response")?.optJSONArray("docs") ?: return emptyList()
             val results = mutableListOf<Channel>()
             for (i in 0 until docs.length()) {
@@ -242,7 +313,7 @@ class ChannelRepository(context: Context) {
     suspend fun resolveArchiveStreamUrl(identifier: String): String? = withContext(Dispatchers.IO) {
         try {
             val metaUrl = "https://archive.org/metadata/$identifier"
-            val body = fetchM3u(metaUrl) ?: return@withContext null
+            val body = fetchText(metaUrl) ?: return@withContext null
             val files = JSONObject(body).optJSONArray("files") ?: return@withContext null
 
             var bestMp4: String? = null
@@ -268,31 +339,7 @@ class ChannelRepository(context: Context) {
         }
     }
 
-    /**
-     * Menggabungkan semua saluran dengan nama yang sama menjadi 1 kartu,
-     * namun menyimpan SEMUA URL-nya sebagai server alternatif (auto-failover).
-     */
-    private fun mergeByChannelName(raw: List<Channel>): List<Channel> {
-        val map = LinkedHashMap<String, Channel>()
-        for (ch in raw) {
-            val key = "${ch.kind}:${M3uParser.normalizeChannelKey(ch.name)}"
-            val existing = map[key]
-            if (existing == null) {
-                map[key] = ch.copy(sources = ch.sources.toMutableList())
-            } else {
-                val existingUrls = existing.sources.map { it.url.lowercase() }.toHashSet()
-                ch.sources.forEach { src ->
-                    if (!existingUrls.contains(src.url.lowercase())) {
-                        existing.sources.add(src)
-                        existingUrls.add(src.url.lowercase())
-                    }
-                }
-            }
-        }
-        return map.values.toList()
-    }
-
-    private fun fetchM3u(url: String): String? {
+    private fun fetchText(url: String): String? {
         return try {
             val req = Request.Builder()
                 .url(url)
@@ -308,7 +355,7 @@ class ChannelRepository(context: Context) {
 
     fun getFavorites(): MutableSet<String> {
         val saved = prefs.getStringSet("favorites", null)
-        return saved?.toMutableSet() ?: mutableSetOf("id-tvri-nasional", "id-tvone", "film-sintel")
+        return saved?.toMutableSet() ?: mutableSetOf("id-rcti", "id-sctv", "id-indosiar", "id-tvone", "film-sintel")
     }
 
     fun toggleFavorite(id: String): Boolean {

@@ -26,7 +26,7 @@ class MainActivity : AppCompatActivity() {
     private var currentCategory: String = "Semua"
     private var searchQuery: String = ""
 
-    private val tvCategories = listOf("Semua", "Nasional", "Berita", "Hiburan", "Olahraga", "Religi", "Edukasi", "Anak", "Musik", "Lokal")
+    private val tvCategories = listOf("Semua", "Hiburan", "Berita", "Olahraga", "Anak")
     private val movieCategories = listOf("Semua", "Film Live", "Klasik", "Animasi", "Dokumenter", "Hiburan", "Internet Archive")
 
     override fun onCreate(savedInstanceState: Bundle?) {
