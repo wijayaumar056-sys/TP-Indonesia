@@ -1,0 +1,36 @@
+name: Scan Active TV Channels
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 */6 * * *'
+
+permissions:
+  contents: write
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Run stream scanner
+        run: python scripts/scan_channels.py
+
+      - name: Commit updated channels-active.json
+        run: |
+          git config user.name "LayarID Bot"
+          git config user.email "bot@layarid.local"
+          git add channels-active.json
+          if git diff --cached --quiet; then
+            echo "Tidak ada perubahan pada channels-active.json"
+          else
+            git commit -m "Auto-update active TV channels"
+            git push
+          fi
