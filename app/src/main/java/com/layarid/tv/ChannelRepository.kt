@@ -6,12 +6,14 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
+import java.io.File
 import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
 
-class ChannelRepository(context: Context) {
+class ChannelRepository(private val context: Context) {
 
     private val prefs = context.getSharedPreferences("layarid_prefs", Context.MODE_PRIVATE)
+    private val localM3uFile = File(context.filesDir, "custom_playlist.m3u")
     private val client = OkHttpClient.Builder()
         .connectTimeout(12, TimeUnit.SECONDS)
         .readTimeout(15, TimeUnit.SECONDS)
@@ -209,7 +211,19 @@ class ChannelRepository(context: Context) {
         // 1. Prioritas utama: baca hasil scan backend GitHub Actions (link yang sudah terbukti AKTIF & tercepat)
         val backendLoaded = loadFromBackendJson(tvMap)
 
-        // 2. Fallback / pelengkap: gabungkan dari iptv-org & playlist kustom
+        // 2. Fallback / pelengkap: gabungkan dari file .m3u lokal HP, URL kustom, & iptv-org
+        val localText = loadLocalM3uText()
+        if (!localText.isNullOrBlank()) {
+            M3uParser.parse(localText, "tv", 500).forEach { parsed ->
+                val matched = matchPopular(parsed.name) ?: return@forEach
+                val bucket = tvMap[matched.id] ?: return@forEach
+                if (bucket.logo.isNullOrBlank() && !parsed.logo.isNullOrBlank()) {
+                    tvMap[matched.id] = bucket.copy(logo = parsed.logo)
+                }
+                addUniqueSources(tvMap[matched.id]!!.sources, parsed.sources)
+            }
+        }
+
         val extraTvUrls = getCustomUrls().toList() + tvFallbackPlaylists
         extraTvUrls.forEach { url ->
             fetchText(url)?.let { text ->
@@ -418,5 +432,17 @@ class ChannelRepository(context: Context) {
         val set = getCustomUrls()
         set.add(url.trim())
         prefs.edit().putStringSet("custom_urls", set).apply()
+    }
+
+    fun saveLocalM3uText(content: String) {
+        localM3uFile.writeText(content, Charsets.UTF_8)
+    }
+
+    fun loadLocalM3uText(): String? {
+        return try {
+            if (localM3uFile.exists()) localM3uFile.readText(Charsets.UTF_8) else null
+        } catch (_: Exception) {
+            null
+        }
     }
 }
