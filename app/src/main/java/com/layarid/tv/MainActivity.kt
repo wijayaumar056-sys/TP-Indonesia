@@ -1,11 +1,14 @@
 package com.layarid.tv
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
+import android.widget.Button
 import android.widget.EditText
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
@@ -202,12 +205,41 @@ class MainActivity : AppCompatActivity() {
         startActivity(intent)
     }
 
+    private var playlistDialog: AlertDialog? = null
+
+    private val pickM3uLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri == null) return@registerForActivityResult
+        importM3uFromUri(uri)
+    }
+
+    private fun importM3uFromUri(uri: Uri) {
+        try {
+            val content = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }.orEmpty()
+            val parsedCount = M3uParser.parse(content, "tv", 500).size
+            if (parsedCount == 0) {
+                Toast.makeText(this, "Tidak ada link streaming valid di dalam file .m3u ini.", Toast.LENGTH_LONG).show()
+                return
+            }
+            repo.saveLocalM3uText(content)
+            playlistDialog?.dismiss()
+            Toast.makeText(this, "Berhasil mengimpor $parsedCount entri dari file .m3u!", Toast.LENGTH_LONG).show()
+            syncOnline()
+        } catch (e: Exception) {
+            Toast.makeText(this, "Gagal membaca file .m3u: ${e.message}", Toast.LENGTH_LONG).show()
+        }
+    }
+
     private fun showAddPlaylistDialog() {
         val view = layoutInflater.inflate(R.layout.dialog_playlist, null)
+        val btnPick = view.findViewById<Button>(R.id.btnPickM3uFile)
         val etUrl = view.findViewById<EditText>(R.id.etM3uUrl)
         val etName = view.findViewById<EditText>(R.id.etManualName)
 
-        AlertDialog.Builder(this)
+        btnPick.setOnClickListener {
+            pickM3uLauncher.launch(arrayOf("*/*"))
+        }
+
+        playlistDialog = AlertDialog.Builder(this)
             .setView(view)
             .setPositiveButton("Simpan & Putar") { _, _ ->
                 val url = etUrl.text.toString().trim()
@@ -220,7 +252,7 @@ class MainActivity : AppCompatActivity() {
                     val ch = Channel(
                         id = "custom-${System.currentTimeMillis()}",
                         name = name.ifEmpty { "Saluran Kustom" },
-                        group = "Lokal",
+                        group = "Hiburan",
                         kind = "tv",
                         sources = mutableListOf(StreamSource(url, M3uParser.shortHost(url)))
                     )
