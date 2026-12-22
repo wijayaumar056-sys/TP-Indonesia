@@ -15,7 +15,8 @@ class ChannelAdapter(
     private var items: List<Channel>,
     private var favorites: Set<String>,
     private val onClick: (Channel) -> Unit,
-    private val onToggleFav: (Channel) -> Unit
+    private val onToggleFav: (Channel) -> Unit,
+    private val onDelete: (Channel) -> Unit
 ) : RecyclerView.Adapter<ChannelAdapter.VH>() {
 
     class VH(view: View) : RecyclerView.ViewHolder(view) {
@@ -25,6 +26,7 @@ class ChannelAdapter(
         val tvName: TextView = view.findViewById(R.id.tvName)
         val tvMeta: TextView = view.findViewById(R.id.tvMeta)
         val btnFav: ImageButton = view.findViewById(R.id.btnFav)
+        val btnDelete: ImageButton = view.findViewById(R.id.btnDelete)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
@@ -67,7 +69,12 @@ class ChannelAdapter(
         )
 
         holder.itemView.setOnClickListener { onClick(ch) }
+        holder.itemView.setOnLongClickListener {
+            onDelete(ch)
+            true
+        }
         holder.btnFav.setOnClickListener { onToggleFav(ch) }
+        holder.btnDelete.setOnClickListener { onDelete(ch) }
     }
 
     override fun getItemCount(): Int = items.size

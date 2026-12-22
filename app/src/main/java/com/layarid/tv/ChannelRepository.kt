@@ -211,16 +211,40 @@ class ChannelRepository(private val context: Context) {
         // 1. Prioritas utama: baca hasil scan backend GitHub Actions (link yang sudah terbukti AKTIF & tercepat)
         val backendLoaded = loadFromBackendJson(tvMap)
 
-        // 2. Fallback / pelengkap: gabungkan dari file .m3u lokal HP, URL kustom, & iptv-org
+        // 2. File .m3u lokal dari HP:
+        //    - Jika namanya cocok dengan 16 TV populer, gabungkan sebagai server cadangan.
+        //    - Jika belum ada (saluran lain dari file .m3u), TAMPILKAN juga ke daftar agar tidak hilang!
+        val importedExtras = mutableListOf<Channel>()
+        val importedSeenKeys = HashSet<String>()
         val localText = loadLocalM3uText()
         if (!localText.isNullOrBlank()) {
-            M3uParser.parse(localText, "tv", 500).forEach { parsed ->
-                val matched = matchPopular(parsed.name) ?: return@forEach
-                val bucket = tvMap[matched.id] ?: return@forEach
-                if (bucket.logo.isNullOrBlank() && !parsed.logo.isNullOrBlank()) {
-                    tvMap[matched.id] = bucket.copy(logo = parsed.logo)
+            M3uParser.parse(localText, "tv", 1000).forEach { parsed ->
+                val matched = matchPopular(parsed.name)
+                if (matched != null) {
+                    val bucket = tvMap[matched.id]
+                    if (bucket != null) {
+                        if (bucket.logo.isNullOrBlank() && !parsed.logo.isNullOrBlank()) {
+                            tvMap[matched.id] = bucket.copy(logo = parsed.logo)
+                        }
+                        addUniqueSources(tvMap[matched.id]!!.sources, parsed.sources)
+                    }
+                } else {
+                    val normKey = M3uParser.normalizeChannelKey(parsed.name)
+                    if (normKey.isNotEmpty() && !importedSeenKeys.contains(normKey)) {
+                        importedSeenKeys.add(normKey)
+                        importedExtras.add(
+                            parsed.copy(
+                                id = "m3u-${normKey.hashCode()}",
+                                group = if (parsed.group.isBlank()) "Playlist .m3u" else parsed.group
+                            )
+                        )
+                    } else if (normKey.isNotEmpty()) {
+                        val existingExtra = importedExtras.find { M3uParser.normalizeChannelKey(it.name) == normKey }
+                        if (existingExtra != null) {
+                            addUniqueSources(existingExtra.sources, parsed.sources)
+                        }
+                    }
                 }
-                addUniqueSources(tvMap[matched.id]!!.sources, parsed.sources)
             }
         }
 
@@ -265,7 +289,10 @@ class ChannelRepository(private val context: Context) {
         }
         allMovies.addAll(searchArchiveMoviesInternal(""))
 
-        tvMap.values.toList() + allMovies
+        val hiddenIds = getHiddenChannels()
+        val combinedAll = (tvMap.values.toList() + importedExtras + allMovies)
+            .filter { !hiddenIds.contains(it.id) }
+        combinedAll
     }
 
     private fun loadFromBackendJson(tvMap: LinkedHashMap<String, Channel>): Boolean {
@@ -444,5 +471,34 @@ class ChannelRepository(private val context: Context) {
         } catch (_: Exception) {
             null
         }
+    }
+
+    fun clearLocalM3u(): Boolean {
+        return try {
+            if (localM3uFile.exists()) localM3uFile.delete() else false
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    fun getLocalM3uCount(): Int {
+        val text = loadLocalM3uText() ?: return 0
+        return M3uParser.parse(text, "tv", 1000).size
+    }
+
+    fun getHiddenChannels(): MutableSet<String> {
+        return prefs.getStringSet("hidden_channels", emptySet())?.toMutableSet() ?: mutableSetOf()
+    }
+
+    fun hideChannel(id: String) {
+        val set = getHiddenChannels()
+        set.add(id)
+        prefs.edit().putStringSet("hidden_channels", set).apply()
+    }
+
+    fun restoreHiddenChannels(): Int {
+        val count = getHiddenChannels().size
+        prefs.edit().remove("hidden_channels").apply()
+        return count
     }
 }

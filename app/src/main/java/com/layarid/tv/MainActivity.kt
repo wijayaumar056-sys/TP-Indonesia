@@ -5,8 +5,10 @@ import android.net.Uri
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.View
 import android.widget.Button
 import android.widget.EditText
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
@@ -45,7 +47,8 @@ class MainActivity : AppCompatActivity() {
             onToggleFav = { ch ->
                 repo.toggleFavorite(ch.id)
                 renderList()
-            }
+            },
+            onDelete = { ch -> confirmDeleteChannel(ch) }
         )
 
         binding.rvChannels.layoutManager = LinearLayoutManager(this)
@@ -64,7 +67,16 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupChips() {
         binding.chipCategories.removeAllViews()
-        val list = if (currentTab == "movie") movieCategories else tvCategories
+        val list = if (currentTab == "movie") {
+            movieCategories
+        } else {
+            val extraGroups = allChannels
+                .filter { it.kind == "tv" }
+                .map { it.group }
+                .distinct()
+                .filter { g -> g.isNotBlank() && tvCategories.none { it.equals(g, ignoreCase = true) } }
+            tvCategories + extraGroups
+        }
         list.forEach { cat ->
             val chip = Chip(this).apply {
                 text = cat
@@ -148,8 +160,23 @@ class MainActivity : AppCompatActivity() {
             allChannels = repo.fetchAllOnline()
             binding.btnSync.isEnabled = true
             binding.btnSync.text = "Segarkan"
+            setupChips()
             renderList()
         }
+    }
+
+    private fun confirmDeleteChannel(ch: Channel) {
+        AlertDialog.Builder(this)
+            .setTitle("Hapus Saluran?")
+            .setMessage("Hapus \"${ch.name}\" dari daftar saluran? Anda bisa memulihkannya lagi dari menu Playlist.")
+            .setPositiveButton("Hapus") { _, _ ->
+                repo.hideChannel(ch.id)
+                allChannels = allChannels.filter { it.id != ch.id }
+                Toast.makeText(this, "\"${ch.name}\" dihapus.", Toast.LENGTH_SHORT).show()
+                renderList()
+            }
+            .setNegativeButton("Batal", null)
+            .show()
     }
 
     private fun renderList() {
@@ -215,14 +242,19 @@ class MainActivity : AppCompatActivity() {
     private fun importM3uFromUri(uri: Uri) {
         try {
             val content = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }.orEmpty()
-            val parsedCount = M3uParser.parse(content, "tv", 500).size
+            val parsedCount = M3uParser.parse(content, "tv", 1000).size
             if (parsedCount == 0) {
                 Toast.makeText(this, "Tidak ada link streaming valid di dalam file .m3u ini.", Toast.LENGTH_LONG).show()
                 return
             }
             repo.saveLocalM3uText(content)
             playlistDialog?.dismiss()
-            Toast.makeText(this, "Berhasil mengimpor $parsedCount entri dari file .m3u!", Toast.LENGTH_LONG).show()
+            currentTab = "tv"
+            currentCategory = "Semua"
+            searchQuery = ""
+            binding.etSearch.setText("")
+            binding.bottomNav.selectedItemId = R.id.nav_tv
+            Toast.makeText(this, "Berhasil mengimpor $parsedCount saluran dari file .m3u!", Toast.LENGTH_LONG).show()
             syncOnline()
         } catch (e: Exception) {
             Toast.makeText(this, "Gagal membaca file .m3u: ${e.message}", Toast.LENGTH_LONG).show()
@@ -232,11 +264,52 @@ class MainActivity : AppCompatActivity() {
     private fun showAddPlaylistDialog() {
         val view = layoutInflater.inflate(R.layout.dialog_playlist, null)
         val btnPick = view.findViewById<Button>(R.id.btnPickM3uFile)
+        val tvLocalInfo = view.findViewById<TextView>(R.id.tvLocalM3uInfo)
+        val btnClearM3u = view.findViewById<Button>(R.id.btnClearM3uFile)
+        val btnRestore = view.findViewById<Button>(R.id.btnRestoreHidden)
         val etUrl = view.findViewById<EditText>(R.id.etM3uUrl)
         val etName = view.findViewById<EditText>(R.id.etManualName)
 
+        val localCount = repo.getLocalM3uCount()
+        if (localCount > 0) {
+            tvLocalInfo.text = "File .m3u lokal aktif: $localCount saluran terimpor."
+            btnClearM3u.visibility = View.VISIBLE
+        } else {
+            tvLocalInfo.text = "Belum ada file .m3u lokal yang diimpor."
+            btnClearM3u.visibility = View.GONE
+        }
+
+        val hiddenCount = repo.getHiddenChannels().size
+        if (hiddenCount > 0) {
+            btnRestore.text = "Pulihkan Saluran yang Dihapus ($hiddenCount)"
+            btnRestore.visibility = View.VISIBLE
+        } else {
+            btnRestore.visibility = View.GONE
+        }
+
         btnPick.setOnClickListener {
             pickM3uLauncher.launch(arrayOf("*/*"))
+        }
+
+        btnClearM3u.setOnClickListener {
+            AlertDialog.Builder(this)
+                .setTitle("Hapus File .m3u?")
+                .setMessage("Semua saluran tambahan dari file .m3u lokal ($localCount entri) akan dihapus. 16 TV populer & film bawaan tetap ada.")
+                .setPositiveButton("Hapus File") { _, _ ->
+                    repo.clearLocalM3u()
+                    playlistDialog?.dismiss()
+                    Toast.makeText(this, "File .m3u lokal berhasil dihapus.", Toast.LENGTH_SHORT).show()
+                    syncOnline()
+                }
+                .setNegativeButton("Batal", null)
+                .show()
+        }
+
+        btnRestore.setOnClickListener {
+            val restored = repo.restoreHiddenChannels()
+            playlistDialog?.dismiss()
+            Toast.makeText(this, "$restored saluran berhasil dipulihkan.", Toast.LENGTH_SHORT).show()
+            syncOnline()
         }
 
         playlistDialog = AlertDialog.Builder(this)
