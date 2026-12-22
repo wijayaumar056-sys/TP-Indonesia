@@ -35,11 +35,33 @@
         android:textSize="13sp"
         app:cornerRadius="10dp" />
 
+    <TextView
+        android:id="@+id/tvLocalM3uInfo"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:text="Belum ada file .m3u lokal yang diimpor."
+        android:textColor="@color/text_muted"
+        android:textSize="11.5sp" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnClearM3uFile"
+        style="@style/Widget.Material3.Button.TonalButton"
+        android:layout_width="match_parent"
+        android:layout_height="40dp"
+        android:layout_marginTop="6dp"
+        android:backgroundTint="#3A1D21"
+        android:text="Hapus File .m3u yang Diimpor"
+        android:textColor="#FCA5A5"
+        android:textSize="12sp"
+        android:visibility="gone"
+        app:cornerRadius="10dp" />
+
     <EditText
         android:id="@+id/etM3uUrl"
         android:layout_width="match_parent"
         android:layout_height="46dp"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="12dp"
         android:background="@drawable/bg_input"
         android:hint="https://contoh.com/playlist.m3u"
         android:inputType="textUri"
@@ -60,5 +82,16 @@
         android:textColor="@color/text_primary"
         android:textColorHint="@color/text_muted"
         android:textSize="13sp" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnRestoreHidden"
+        style="@style/Widget.Material3.Button.TextButton"
+        android:layout_width="wrap_content"
+        android:layout_height="38dp"
+        android:layout_marginTop="6dp"
+        android:text="Pulihkan Saluran yang Dihapus"
+        android:textColor="@color/text_secondary"
+        android:textSize="12sp"
+        android:visibility="gone" />
 
 </LinearLayout>
