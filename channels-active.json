@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-31T04:32:12.552414+00:00",
+  "updatedAt": "2026-12-31T13:44:26.085187+00:00",
   "totalChannels": 16,
   "channels": [
     {
@@ -83,8 +83,8 @@
       "sources": [
         {
           "url": "https://op-group1-densxvisionhd-1.dens.tv/h/h40/01.m3u8",
-          "label": "op-group1-densxvisionhd-1.dens.tv (2351ms)",
-          "latencyMs": 2351,
+          "label": "op-group1-densxvisionhd-1.dens.tv (2203ms)",
+          "latencyMs": 2203,
           "userAgent": "DENSGO/3.00.00 (Linux;Android 15.0.0;) ExoPlayerLib/2.19.1",
           "referer": "https://www.dens.tv/"
         }
@@ -99,8 +99,8 @@
       "sources": [
         {
           "url": "https://edge.medcom.id/live-edge/smil:metro.smil/playlist.m3u8",
-          "label": "edge.medcom.id (1698ms)",
-          "latencyMs": 1698,
+          "label": "edge.medcom.id (1766ms)",
+          "latencyMs": 1766,
           "userAgent": null,
           "referer": null
         }
@@ -147,8 +147,8 @@
       "sources": [
         {
           "url": "https://op-flashcon-digdayahd-1.dens.tv/h/h207/01.m3u8",
-          "label": "op-flashcon-digdayahd-1.dens.tv (2113ms)",
-          "latencyMs": 2113,
+          "label": "op-flashcon-digdayahd-1.dens.tv (2207ms)",
+          "latencyMs": 2207,
           "userAgent": null,
           "referer": null
         }
