@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-31T23:00:13.978042+00:00",
+  "updatedAt": "2027-01-01T04:48:38.178834+00:00",
   "totalChannels": 16,
   "channels": [
     {
@@ -67,8 +67,8 @@
       "sources": [
         {
           "url": "https://5bf7b725107e5.streamlock.net/ahsantv/ahsantv/playlist.m3u8",
-          "label": "5bf7b725107e5.streamlock.net (754ms)",
-          "latencyMs": 754,
+          "label": "5bf7b725107e5.streamlock.net (666ms)",
+          "latencyMs": 666,
           "userAgent": null,
           "referer": null
         }
@@ -83,8 +83,8 @@
       "sources": [
         {
           "url": "https://op-group1-densxvisionhd-1.dens.tv/h/h40/01.m3u8",
-          "label": "op-group1-densxvisionhd-1.dens.tv (1807ms)",
-          "latencyMs": 1807,
+          "label": "op-group1-densxvisionhd-1.dens.tv (1940ms)",
+          "latencyMs": 1940,
           "userAgent": "DENSGO/3.00.00 (Linux;Android 15.0.0;) ExoPlayerLib/2.19.1",
           "referer": "https://www.dens.tv/"
         }
@@ -99,8 +99,8 @@
       "sources": [
         {
           "url": "https://edge.medcom.id/live-edge/smil:metro.smil/playlist.m3u8",
-          "label": "edge.medcom.id (2579ms)",
-          "latencyMs": 2579,
+          "label": "edge.medcom.id (1597ms)",
+          "latencyMs": 1597,
           "userAgent": null,
           "referer": null
         }
@@ -147,8 +147,8 @@
       "sources": [
         {
           "url": "https://op-flashcon-digdayahd-1.dens.tv/h/h207/01.m3u8",
-          "label": "op-flashcon-digdayahd-1.dens.tv (1715ms)",
-          "latencyMs": 1715,
+          "label": "op-flashcon-digdayahd-1.dens.tv (1792ms)",
+          "latencyMs": 1792,
           "userAgent": null,
           "referer": null
         }
